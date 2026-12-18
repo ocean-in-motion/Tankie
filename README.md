@@ -5,6 +5,7 @@ A top-down toy tank battle game for phones, built as a single `index.html` file.
 - Drive with the thumbstick, tap the arena to aim and fire, and tap Bomb to plant a mine.
 - 100 missions with 9 enemy tank types, an extra life every 5 missions, and missions 21–100 unlocked after clearing mission 20.
 - Skippable tutorial on mission 1.
+- Power-ups unlock after clearing every 10th mission: Armor plate, Shield, Triple shot, Missile, Smoke screen, Radar, Freeze blast, Decoy and Rapid fire.
 
 Open `index.html` in a browser, or turn on GitHub Pages for this repo to play it from a link.
 

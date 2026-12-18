@@ -105,6 +105,31 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 0 2px #23414a,0 10px 40px
 .mtxt{font-size:15px;color:#dfe6ea!important;margin:0!important;line-height:1.35}
 #medalImg{display:block;width:100%;border-radius:14px;margin:14px 0 4px}
 </style>
+<style>
+.ov.show{animation:ovin .45s ease-out}
+@keyframes ovin{from{opacity:0}}
+#rep{cursor:pointer}
+#rep .card{overflow:hidden}
+#rep h2{font-size:30px}
+.rrows{margin:14px 0 6px;min-height:40px}
+.rrow{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 12px;margin:7px 0;border-radius:14px;background:#0d1c22;border:1px solid #1f3640;text-align:left;opacity:0}
+.rrow svg{display:block}
+.rrow span{font-size:16px;font-weight:600}
+.rrow em{display:block;height:5px;margin-top:6px;border-radius:3px;background:#1f3640;overflow:hidden;font-style:normal}
+.rrow em i{display:block;height:100%;width:0;border-radius:3px;transition:width .6s cubic-bezier(.3,1,.4,1)}
+.rrow b{font-size:24px;font-variant-numeric:tabular-nums}
+.rrow.tot{border-color:#ff2d95;background:rgba(255,45,149,.09);grid-template-columns:minmax(0,1fr) auto}
+.rrow.tot span{font-size:18px}.rrow.tot b{font-size:30px;color:#ff7ab8}
+.rnone{color:var(--muted);margin:10px 0}
+.rtap{margin:16px 0 0!important;color:var(--muted)!important;font-size:14px;opacity:0;transition:opacity .4s}
+.rtap.on{opacity:1;animation:rtap 1.4s ease-in-out infinite}
+@keyframes rtap{50%{opacity:.4}}
+</style>
+<div class="ov" id="rep" role="button" aria-label="Battle report. Tap to continue"><div class="card">
+  <h2>Battle report</h2><p id="repSub"></p>
+  <div class="rrows" id="rrows"></div>
+  <p class="rtap" id="rtap">Tap to continue</p>
+</div></div>
 <div class="ov" id="ov"><div class="card">
   <h2 id="ovt">Paused</h2><p id="ovp"></p>
   <button class="cta" id="ovA">Resume</button>
@@ -233,9 +258,10 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 const floor=document.createElement('canvas');floor.width=W*2;floor.height=H*2;const fx=floor.getContext('2d');fx.scale(2,2);
 
 let grid=[],tanks=[],bullets=[],mines=[],parts=[],P=null;
-let posthumous=false,mission=0,lives=3,phase='intro',phaseT=0,shake=0,sound=true,paused=false,manual=null,clock=0,best=0,unlocked=false,comp='',selM=1,runOk=true,medalDate='';
+let kills={},posthumous=false,mission=0,lives=3,phase='intro',phaseT=0,shake=0,sound=true,paused=false,manual=null,clock=0,best=0,unlocked=false,comp='',selM=1,runOk=true,medalDate='';
 try{mission=+localStorage.getItem('treads.mission')||0;lives=+localStorage.getItem('treads.lives')||3;best=+localStorage.getItem('treads.best')||0;unlocked=localStorage.getItem('treads.unlocked')==='1';sound=localStorage.getItem('treads.sound')!=='0'}catch(e){}
 mission=Math.min(99,Math.max(0,mission));
+try{kills=JSON.parse(localStorage.getItem('treads.kills')||'{}')||{}}catch(e){kills={}}
 try{const r=localStorage.getItem('treads.run');runOk=r===null?mission===0:r==='1';medalDate=localStorage.getItem('treads.medal')||''}catch(e){}
 
 /* ---------- audio ---------- */
@@ -382,7 +408,7 @@ function fire(t){
 function layMine(t){if(minesOf(t)>=(t.s.mines||0))return false;if(t.s.invis)t.reveal=Math.max(t.reveal,.2);mines.push({x:t.x,y:t.y,owner:t,fuse:9,age:0});play('drop');if(t.isP)buzz(15);return true}
 function puff(x,y,n=8,c='#cfdde0'){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=20+Math.random()*60;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45,max:.45,r:2+Math.random()*3,c,g:4})}}
 function kill(t){
-  if(!t.alive)return;t.alive=0;scorch(t);play('boom',t.isP?1.8:1);if(t.isP){play('mine',.9);SYN.boom();shake=26;for(let k=0;k<30;k++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,max:1,r:4+Math.random()*9,c:k%2?'#ff2d95':'#ffd38a',g:-2})}parts.push({x:t.x,y:t.y,vx:0,vy:0,life:.5,max:.5,r:110,c:'#ffe7f2',ring:1})}else shake=Math.max(shake,7);if(t.isP)rumble();
+  if(!t.alive)return;t.alive=0;if(!t.isP)kills[t.type]=(kills[t.type]||0)+1;scorch(t);play('boom',t.isP?1.8:1);if(t.isP){play('mine',.9);SYN.boom();shake=26;for(let k=0;k<30;k++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,max:1,r:4+Math.random()*9,c:k%2?'#ff2d95':'#ffd38a',g:-2})}parts.push({x:t.x,y:t.y,vx:0,vy:0,life:.5,max:.5,r:110,c:'#ffe7f2',ring:1})}else shake=Math.max(shake,7);if(t.isP)rumble();
   for(let k=0;k<26;k++){const a=Math.random()*6.28,s=40+Math.random()*160;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,r:3+Math.random()*6,c:k%3?'#ff9a3c':'#ffe08a',g:-2})}
   for(let k=0;k<10;k++){const a=Math.random()*6.28,s=60+Math.random()*120;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.9,max:.9,r:3,c:t.s.color,g:0,sq:1})}
   for(let k=0;k<10;k++)parts.push({x:t.x+(Math.random()-.5)*20,y:t.y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-10-Math.random()*30,life:1.4,max:1.4,r:8+Math.random()*8,c:'#4a5459',g:10,smoke:1});
@@ -619,7 +645,7 @@ function draw(){
 let lastHud='';
 function hud(force){const n=enemies().length,s=mission+'|'+n+'|'+lives;if(!force&&s===lastHud)return;lastHud=s;$('hm').textContent=mission+1;$('he').textContent=n;$('hl').innerHTML=lives>5?`<i></i><b>×${lives}</b>`:'<i></i>'.repeat(Math.max(0,lives))}
 function sndIcon(){$('snd').innerHTML=sound?'<svg viewBox="0 0 24 24" fill="none" stroke="#eaf6f8" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="#86a0a8" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'}
-function save(){try{localStorage.setItem('treads.run',runOk?'1':'0');if(medalDate)localStorage.setItem('treads.medal',medalDate);localStorage.setItem('treads.mission',mission);localStorage.setItem('treads.lives',lives);localStorage.setItem('treads.best',best);localStorage.setItem('treads.unlocked',unlocked?'1':'0');localStorage.setItem('treads.sound',sound?'1':'0')}catch(e){}}
+function save(){try{localStorage.setItem('treads.kills',JSON.stringify(kills));localStorage.setItem('treads.run',runOk?'1':'0');if(medalDate)localStorage.setItem('treads.medal',medalDate);localStorage.setItem('treads.mission',mission);localStorage.setItem('treads.lives',lives);localStorage.setItem('treads.best',best);localStorage.setItem('treads.unlocked',unlocked?'1':'0');localStorage.setItem('treads.sound',sound?'1':'0')}catch(e){}}
 let ovMode='pause';
 const maxSel=()=>unlocked?100:Math.min(20,best+1);
 function selUpdate(){selM=Math.max(1,Math.min(maxSel(),selM));$('msv').textContent=selM;$('ovB').textContent=`Play mission ${selM}`;$('mm').disabled=selM<=1;$('mp').disabled=selM>=maxSel();$('lockNote').textContent=unlocked?'All 100 missions unlocked':'Clear mission 20 to unlock missions 21–100'}
@@ -658,11 +684,31 @@ $('mm').addEventListener('click',()=>{selM--;selUpdate();sfx.tick()});
 $('mp').addEventListener('click',()=>{selM++;selUpdate();sfx.tick()});
 function hideOv(){dirgeStop(1);$('ov').classList.remove('show');paused=false;last=performance.now()}
 function togglePause(){if($('ov').classList.contains('show')){if(ovMode==='pause')hideOv()}else showOv('pause')}
-function gameOver(){showOv('over')}
+function tankIcon(c){return `<svg viewBox="0 0 44 32" width="44" height="32" aria-hidden="true"><rect x="3" y="2" width="36" height="8" rx="3" fill="#1b2226"/><rect x="3" y="22" width="36" height="8" rx="3" fill="#1b2226"/><rect x="6" y="7" width="30" height="18" rx="4" fill="${c}" stroke="rgba(0,0,0,.55)" stroke-width="1.5"/><rect x="15" y="9" width="14" height="14" rx="3" fill="${c}" stroke="rgba(0,0,0,.55)" stroke-width="1.5"/><rect x="17" y="10.5" width="10" height="3" rx="1.5" fill="#fff" opacity=".3"/><rect x="28" y="13.5" width="14" height="5" rx="2" fill="${c}" stroke="rgba(0,0,0,.55)" stroke-width="1"/></svg>`}
+let repTimers=[],repReady=false;
+function showReport(){
+  paused=true;repTimers.forEach(clearTimeout);repTimers=[];repReady=false;
+  const order='bgtyrnpwk'.split('').filter(k=>kills[k]>0),total=order.reduce((a,k)=>a+kills[k],0),max=Math.max(1,...order.map(k=>kills[k]));
+  $('repSub').textContent=`You reached mission ${mission+1}`;$('rtap').classList.remove('on');
+  $('rrows').innerHTML=total?order.map(k=>`<div class="rrow" data-k="${k}">${tankIcon(SPECS[k].color)}<div><span>${SPECS[k].name}</span><em><i style="background:${SPECS[k].color}"></i></em></div><b data-n="${kills[k]}">0</b></div>`).join('')+`<div class="rrow tot"><span>Total destroyed</span><b data-n="${total}">0</b></div>`:'<p class="rnone">No enemy tanks destroyed</p>';
+  const rows=[...$('rrows').querySelectorAll('.rrow')];
+  rows.forEach((row,i)=>{const last=row.classList.contains('tot'),at=300+i*260+(last?220:0);
+    repTimers.push(setTimeout(()=>{
+      row.animate([{transform:'translateY(-110vh) rotate(-7deg)',opacity:1},{transform:'translateY(14px) rotate(1.5deg)',opacity:1,offset:.6},{transform:'translateY(-5px) rotate(-.5deg)',opacity:1,offset:.8},{transform:'none',opacity:1}],{duration:620,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'});
+      repTimers.push(setTimeout(()=>{play('wallhit',last?.9:.45);buzz(last?25:8);if(last)shake=0;
+        const b=row.querySelector('b'),n=+b.dataset.n,t0=performance.now(),bar=row.querySelector('em i');if(bar)bar.style.width=(kills[row.dataset.k]||0)/max*100+'%';
+        const tick=()=>{const p=Math.min(1,(performance.now()-t0)/500);b.textContent=Math.round(n*p);if(p<1)requestAnimationFrame(tick)};tick()},370))},at))});
+  repTimers.push(setTimeout(()=>{repReady=true;$('rtap').classList.add('on')},300+rows.length*260+(rows.length?600:200)));
+  $('rep').classList.add('show');
+}
+$('rep').addEventListener('click',()=>{A();
+  if(!repReady){repTimers.forEach(clearTimeout);repTimers=[];$('rrows').querySelectorAll('.rrow').forEach(r=>{r.getAnimations().forEach(a=>a.finish());r.style.opacity=1;const b=r.querySelector('b');b.textContent=b.dataset.n;const bar=r.querySelector('em i');if(bar){const m=Math.max(1,...Object.values(kills));bar.style.width=(kills[r.dataset.k]||0)/m*100+'%'}});repReady=true;$('rtap').classList.add('on');return}
+  const r=$('rep');r.animate([{opacity:1},{opacity:0}],{duration:400,easing:'ease-in'}).finished.then(()=>{r.classList.remove('show');showOv('over')}).catch(()=>{r.classList.remove('show');showOv('over')})});
+function gameOver(){showReport()}
 $('pause').addEventListener('click',()=>{A();togglePause()});
-$('ovA').addEventListener('click',()=>{A();if(ovMode==='over'){lives=3;runOk=false;loadMission()}else if(ovMode==='victory'){mission=0;lives=3;runOk=true;loadMission()}hideOv()});
-$('ovTut').addEventListener('click',()=>{A();mission=0;lives=3;runOk=true;tutForce=true;loadMission();hideOv()});
-$('ovB').addEventListener('click',()=>{A();mission=ovMode==='over'?0:selM-1;lives=3;runOk=mission===0;loadMission();hideOv()});
+$('ovA').addEventListener('click',()=>{A();if(ovMode==='over'){lives=3;runOk=false;loadMission()}else if(ovMode==='victory'){mission=0;lives=3;kills={};runOk=true;loadMission()}hideOv()});
+$('ovTut').addEventListener('click',()=>{A();mission=0;lives=3;kills={};runOk=true;tutForce=true;loadMission();hideOv()});
+$('ovB').addEventListener('click',()=>{A();mission=ovMode==='over'?0:selM-1;lives=3;kills={};runOk=mission===0;loadMission();hideOv()});
 $('snd').addEventListener('click',()=>{sound=!sound;if(!sound)dirgeStop(.2);save();sndIcon();if(sound)sfx.bounce()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&phase==='play')showOv('pause')});
 

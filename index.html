@@ -434,13 +434,16 @@ function solid(x,y){const c=Math.floor(x/T),r=Math.floor(y/T);if(!(r>=0&&c>=0)||
 function boxHit(x,y,r){for(let yy=Math.floor((y-r)/T);yy<=Math.floor((y+r-.01)/T);yy++)for(let xx=Math.floor((x-r)/T);xx<=Math.floor((x+r-.01)/T);xx++){if(xx<0||yy<0||xx>=COLS||yy>=ROWS)return true;if(BLOCK(grid[yy][xx]))return true}return false}
 function mkTank(type,x,y){const s=SPECS[type],isP=type==='P';return {type,s,x,y,isP,alive:1,body:isP?0:Math.PI,tur:isP?0:Math.PI,aimA:isP?0:Math.PI,aimT:Math.random()*.3,cd:isP?0:1.2+Math.random()*1.5,wa:Math.random()*6.28,wt:0,mineT:3+Math.random()*4,trd:0,sx:x,sy:y,recoil:0,mul:1,cdm:1,reveal:s.invis?3:0}}
 
-function loadMission(){
+// Restarting a mission (after losing a life, or Retry mission) keeps the enemies you already destroyed gone;
+// the rest go back to their starting spots. A new mission or Start over brings everyone back.
+let downSlots=new Set();
+function loadMission(keep){if(!keep)downSlots=new Set();
   const m=mission+1,map=layoutFor(m);comp=compFor(m);
   grid=[];tanks=[];bullets=[];mines=[];parts=[];manual=null;let pr=6,pc=1;
   for(let r=0;r<ROWS;r++){const row=((map[r]||'')+'.'.repeat(COLS)).slice(0,COLS);grid.push([]);
     for(let c=0;c<COLS;c++){const ch=row[c];grid[r].push(BLOCK(ch)?ch:'.');if(ch==='P'){pr=r;pc=c}}}
   P=mkTank('P',pc*T+T/2,pr*T+T/2);tanks.push(P);P.pw={t:{},cd:{},missiles:3,armor:havePowers().some(p=>p.id==='armor')};P.inv=0;decoy=null;
-  placeEnemies(comp,pr,pc,m).forEach(([r,c],i)=>tanks.push(mkTank(comp[i],c*T+T/2,r*T+T/2)));
+  placeEnemies(comp,pr,pc,m).forEach(([r,c],i)=>{if(downSlots.has(i))return;const e=mkTank(comp[i],c*T+T/2,r*T+T/2);e.slot=i;tanks.push(e)});
   setAim(null);tut=null;tutShow();if(mission===0&&(tutForce||!tutDone()))tut={step:0};tutForce=false;posthumous=false;drawFloor();phase='intro';phaseT=2.4;hud(true);save();
 }
 function drawFloor(){
@@ -519,7 +522,7 @@ function kill(t){
   if(t.isP&&t.pw){if(t.inv>0||pon('shield'))return;
     if(t.pw.armor){t.pw.armor=false;t.inv=.8;play('wallhit',1);osc(1800,400,.18,'square',.08);shake=Math.max(shake,9);buzz(30);
       for(let k=0;k<18;k++){const a=Math.random()*6.28,s=60+Math.random()*160;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,r:3+Math.random()*3,c:k%2?'#d9e1e5':'#8f9aa1',g:0,sq:1})}return}}
-  t.alive=0;if(!t.isP)kills[t.type]=(kills[t.type]||0)+1;scorch(t);play('boom',t.isP?1.8:1);if(t.isP){play('mine',.9);SYN.boom();shake=26;for(let k=0;k<30;k++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,max:1,r:4+Math.random()*9,c:k%2?'#ff2d95':'#ffd38a',g:-2})}parts.push({x:t.x,y:t.y,vx:0,vy:0,life:.5,max:.5,r:110,c:'#ffe7f2',ring:1})}else shake=Math.max(shake,7);if(t.isP)rumble();
+  t.alive=0;if(!t.isP){kills[t.type]=(kills[t.type]||0)+1;if(t.slot!==undefined)downSlots.add(t.slot)}scorch(t);play('boom',t.isP?1.8:1);if(t.isP){play('mine',.9);SYN.boom();shake=26;for(let k=0;k<30;k++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,max:1,r:4+Math.random()*9,c:k%2?'#ff2d95':'#ffd38a',g:-2})}parts.push({x:t.x,y:t.y,vx:0,vy:0,life:.5,max:.5,r:110,c:'#ffe7f2',ring:1})}else shake=Math.max(shake,7);if(t.isP)rumble();
   for(let k=0;k<26;k++){const a=Math.random()*6.28,s=40+Math.random()*160;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,r:3+Math.random()*6,c:k%3?'#ff9a3c':'#ffe08a',g:-2})}
   for(let k=0;k<10;k++){const a=Math.random()*6.28,s=60+Math.random()*120;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.9,max:.9,r:3,c:t.s.color,g:0,sq:1})}
   for(let k=0;k<10;k++)parts.push({x:t.x+(Math.random()-.5)*20,y:t.y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-10-Math.random()*30,life:1.4,max:1.4,r:8+Math.random()*8,c:'#4a5459',g:10,smoke:1});
@@ -718,7 +721,7 @@ function step(dt){
         if((mission+1)%5===0){phase='bonus';const go=()=>{mission++;best=Math.max(best,mission);loadMission()},np=POWERS.find(p=>p.m===mission+1);
           lifeScreen(()=>{if(np){phase='bonus';powerScreen(np,go)}else go()});return}
         mission++;best=Math.max(best,mission);loadMission()}
-      else{lives--;hud();if(lives<=0){gameOver();dirgePlay()}else loadMission()}}}
+      else{lives--;hud();if(lives<=0){gameOver();dirgePlay()}else loadMission(true)}}}
   }
 }
 
@@ -796,7 +799,7 @@ function draw(){
     ctx.fillText(t,W/2,H/2-6);ctx.font='600 20px Outfit,system-ui,sans-serif';ctx.fillStyle='#8fe9f2';
     const n=enemies().length,bonus=(mission+1)%5===0;
     ctx.fillText(intro?`${n} enemy tank${n===1?'':'s'}`:phase==='won'?(bonus?'Bonus life! Next mission coming up':'Next mission coming up'):`${Math.max(0,lives-1)} ${lives-1===1?'life':'lives'} left`,W/2,H/2+26);
-    if(intro){const cnt={};for(const c of comp)cnt[c]=(cnt[c]||0)+1;const ks=Object.keys(cnt),gap=96,x0=W/2-(ks.length-1)*gap/2;
+    if(intro){const cnt={};for(const e of enemies())cnt[e.type]=(cnt[e.type]||0)+1;const ks=Object.keys(cnt),gap=96,x0=W/2-(ks.length-1)*gap/2;
       ctx.font='600 15px Outfit,system-ui,sans-serif';
       ks.forEach((k,i)=>{const x=x0+i*gap,y=H/2+62;ctx.fillStyle=SPECS[k].color;ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;rr(x-34,y-9,22,18,4);ctx.fill();ctx.stroke();ctx.fillStyle='#eaf6f8';ctx.textAlign='left';ctx.fillText(`${SPECS[k].name} ×${cnt[k]}`,x-6,y+5)});ctx.textAlign='center'}
   }
@@ -869,7 +872,7 @@ $('lifeov').addEventListener('click',()=>{A();if(!lifeDone)return;if($('ltap').c
 $('powov').addEventListener('click',()=>{A();if(powDone&&$('ptap').classList.contains('on'))powDone()});
 function gameOver(){showReport()}
 $('pause').addEventListener('click',()=>{A();togglePause()});
-$('ovA').addEventListener('click',()=>{A();if(ovMode==='over'){lives=3;runOk=false;loadMission()}else if(ovMode==='victory'){mission=0;lives=3;kills={};runOk=true;loadMission()}hideOv()});
+$('ovA').addEventListener('click',()=>{A();if(ovMode==='over'){lives=3;runOk=false;loadMission(true)}else if(ovMode==='victory'){mission=0;lives=3;kills={};runOk=true;loadMission()}hideOv()});
 $('ovTut').addEventListener('click',()=>{A();mission=0;lives=3;kills={};runOk=true;tutForce=true;loadMission();hideOv()});
 $('ovB').addEventListener('click',()=>{A();mission=ovMode==='over'?0:selM-1;lives=3;kills={};runOk=mission===0;loadMission();hideOv()});
 $('snd').addEventListener('click',()=>{sound=!sound;if(!sound)dirgeStop(.2);save();sndIcon();if(sound)sfx.bounce()});

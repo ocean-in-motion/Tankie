@@ -272,6 +272,13 @@ function decode(data){const a=ensureAc();if(!a)return Promise.reject();return ne
 async function loadCustom(){try{const d=await idb();if(!d)return;const st=d.transaction('s').objectStore('s');const req=st.openCursor();
   req.onsuccess=async()=>{const c=req.result;if(!c){return}const k=c.key,v=c.value;c.continue();try{custom[k]={name:v.name,buf:await decode(v.data)};renderSounds()}catch(e){}}}catch(e){}}
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+// Funeral music after your tank is destroyed (death.mp3 sits next to this page).
+const dirge={buf:null,src:null,g:null,loading:false};
+function dirgeLoad(){if(dirge.buf||dirge.loading)return;const a=ensureAc();if(!a)return;dirge.loading=true;
+  fetch('death.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>decode(b)).then(b=>{dirge.buf=b}).catch(()=>{dirge.loading=false})}
+function dirgePlay(){const a=A();if(!a||!dirge.buf)return;dirgeStop(0);const s=a.createBufferSource(),g=a.createGain();s.buffer=dirge.buf;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.85,a.currentTime+.6);s.connect(g).connect(master);s.start(a.currentTime+.5);dirge.src=s;dirge.g=g}
+function dirgeStop(fade=1){if(!dirge.src||!ac)return;const s=dirge.src,g=dirge.g,t=ac.currentTime;dirge.src=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+fade);s.stop(t+fade+.05)}catch(e){}}
+addEventListener('pointerdown',dirgeLoad,{once:true});
 // Light rumble when your tank is destroyed. Android uses vibrate; iPhone Safari has no vibrate,
 // so a hidden switch is toggled, which gives a light haptic tick on newer iOS where allowed.
 const hapSw=document.createElement('label');hapSw.style.cssText='position:fixed;left:-99px;width:1px;height:1px;overflow:hidden';hapSw.innerHTML='<input type="checkbox" switch tabindex="-1" aria-hidden="true">';document.body.appendChild(hapSw);
@@ -361,7 +368,7 @@ function fire(t){
 function layMine(t){if(minesOf(t)>=(t.s.mines||0))return false;if(t.s.invis)t.reveal=Math.max(t.reveal,.2);mines.push({x:t.x,y:t.y,owner:t,fuse:9,age:0});play('drop');if(t.isP)buzz(15);return true}
 function puff(x,y,n=8,c='#cfdde0'){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=20+Math.random()*60;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45,max:.45,r:2+Math.random()*3,c,g:4})}}
 function kill(t){
-  if(!t.alive)return;t.alive=0;scorch(t);play('boom',t.isP?1.8:1);if(t.isP){play('mine',.9);SYN.boom();shake=26;for(let k=0;k<30;k++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,max:1,r:4+Math.random()*9,c:k%2?'#ff2d95':'#ffd38a',g:-2})}parts.push({x:t.x,y:t.y,vx:0,vy:0,life:.5,max:.5,r:110,c:'#ffe7f2',ring:1})}else shake=Math.max(shake,7);if(t.isP)rumble();
+  if(!t.alive)return;t.alive=0;scorch(t);play('boom',t.isP?1.8:1);if(t.isP){play('mine',.9);SYN.boom();dirgePlay();shake=26;for(let k=0;k<30;k++){const a=Math.random()*6.28,s=80+Math.random()*260;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,max:1,r:4+Math.random()*9,c:k%2?'#ff2d95':'#ffd38a',g:-2})}parts.push({x:t.x,y:t.y,vx:0,vy:0,life:.5,max:.5,r:110,c:'#ffe7f2',ring:1})}else shake=Math.max(shake,7);if(t.isP)rumble();
   for(let k=0;k<26;k++){const a=Math.random()*6.28,s=40+Math.random()*160;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,r:3+Math.random()*6,c:k%3?'#ff9a3c':'#ffe08a',g:-2})}
   for(let k=0;k<10;k++){const a=Math.random()*6.28,s=60+Math.random()*120;parts.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.9,max:.9,r:3,c:t.s.color,g:0,sq:1})}
   for(let k=0;k<10;k++)parts.push({x:t.x+(Math.random()-.5)*20,y:t.y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:-10-Math.random()*30,life:1.4,max:1.4,r:8+Math.random()*8,c:'#4a5459',g:10,smoke:1});
@@ -514,14 +521,14 @@ function step(dt){
     if(phase==='play'){
       if(!enemies().length){tutEnd();phase='won';phaseT=2.2;play('win');buzz([20,40,20,40,60])}
       else if(!P.alive){phase='dead';phaseT=3;posthumous=false}
-    }else if(phase==='dead'&&!enemies().length){phase='won';posthumous=true;phaseT=2.6;play('win');buzz([20,40,20,40,60])}
+    }else if(phase==='dead'&&!enemies().length){dirgeStop(.8);phase='won';posthumous=true;phaseT=2.6;play('win');buzz([20,40,20,40,60])}
     else{phaseT-=dt;if(phaseT<=0){
       if(phase==='won'){
         if((mission+1)%5===0)lives++;
         if(mission===19)unlocked=true;
         if(mission>=99){best=99;if(runOk&&!medalDate)medalDate=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});save();showOv('victory');return}
         mission++;best=Math.max(best,mission);loadMission()}
-      else{play('lose');lives--;hud();if(lives<=0)gameOver();else loadMission()}}}
+      else{lives--;hud();if(lives<=0)gameOver();else{dirgeStop(1.5);loadMission()}}}}
   }
 }
 
@@ -636,14 +643,14 @@ $('medalDl').addEventListener('click',async()=>{if(!medalUrl)return;
   const a=document.createElement('a');a.href=medalUrl;a.download='Tankie-Medal-of-Honor.png';document.body.appendChild(a);a.click();a.remove()});
 $('mm').addEventListener('click',()=>{selM--;selUpdate();sfx.tick()});
 $('mp').addEventListener('click',()=>{selM++;selUpdate();sfx.tick()});
-function hideOv(){$('ov').classList.remove('show');paused=false;last=performance.now()}
+function hideOv(){dirgeStop(1);$('ov').classList.remove('show');paused=false;last=performance.now()}
 function togglePause(){if($('ov').classList.contains('show')){if(ovMode==='pause')hideOv()}else showOv('pause')}
 function gameOver(){showOv('over')}
 $('pause').addEventListener('click',()=>{A();togglePause()});
 $('ovA').addEventListener('click',()=>{A();if(ovMode==='over'){lives=3;runOk=false;loadMission()}else if(ovMode==='victory'){mission=0;lives=3;runOk=true;loadMission()}hideOv()});
 $('ovTut').addEventListener('click',()=>{A();mission=0;lives=3;runOk=true;tutForce=true;loadMission();hideOv()});
 $('ovB').addEventListener('click',()=>{A();mission=ovMode==='over'?0:selM-1;lives=3;runOk=mission===0;loadMission();hideOv()});
-$('snd').addEventListener('click',()=>{sound=!sound;save();sndIcon();if(sound)sfx.bounce()});
+$('snd').addEventListener('click',()=>{sound=!sound;if(!sound)dirgeStop(.2);save();sndIcon();if(sound)sfx.bounce()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&phase==='play')showOv('pause')});
 
 function fit(){

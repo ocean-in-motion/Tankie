@@ -743,7 +743,7 @@ function updateBullets(dt){
       for(const m of mines)if(!m.dead&&Math.hypot(m.x-b.x,m.y-b.y)<12){b.dead=1;explode(m)}
     }
   }
-  for(let i=0;i<bullets.length;i++)for(let j=i+1;j<bullets.length;j++){const a=bullets[i],c=bullets[j];if(!a.dead&&!c.dead&&Math.hypot(a.x-c.x,a.y-c.y)<8){a.dead=c.dead=1;puff(a.x,a.y,10,'#ffffff');play('fizz')}}
+  for(let i=0;i<bullets.length;i++)for(let j=i+1;j<bullets.length;j++){const a=bullets[i],c=bullets[j];if(!a.dead&&!c.dead&&!(a.owner===c.owner&&(a.age<.35||c.age<.35))&&Math.hypot(a.x-c.x,a.y-c.y)<8){a.dead=c.dead=1;puff(a.x,a.y,10,'#ffffff');play('fizz')}}
   bullets=bullets.filter(b=>!b.dead);
 }
 function updateMines(dt){

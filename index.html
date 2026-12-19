@@ -204,11 +204,13 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 0 2px #23414a,0 10px 40px
 /* Landscape: stick on the left, arena in the middle, Power and Bomb on the right */
 @media (orientation:landscape){
   .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px;padding:6px max(14px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-  header{grid-column:1/-1;margin-bottom:6px}
+  header{display:contents}
+  header>div:first-child{grid-column:1;grid-row:1;align-self:start}
+  header>.icons{grid-column:3;grid-row:1;justify-self:end;align-self:start}
   h1{font-size:20px}
   .icon{width:40px;height:40px}
-  .arena{grid-column:2;grid-row:2;align-self:center}
-  .tip{grid-column:2;grid-row:3;margin:4px 0 0;font-size:12px}
+  .arena{grid-column:2;grid-row:1/4;align-self:center}
+  .tip{display:none}
   .pad{display:contents}
   .stick{grid-column:1;grid-row:2/4;align-self:center;justify-self:center}
   .right{grid-column:3;grid-row:2/4;align-self:center;justify-self:center}
@@ -966,7 +968,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&p
 
 function fit(){
   const app=document.querySelector('.app'),land=innerWidth>innerHeight;let w=app.clientWidth-24||300,maxH=innerHeight*.56;
-  if(land){const side=Math.min(200,Math.max(160,innerWidth*.2));w=innerWidth-2*side-60;maxH=innerHeight-(document.querySelector('header').offsetHeight||44)-(document.querySelector('.tip').offsetHeight||18)-30}
+  if(land){const side=Math.min(200,Math.max(160,innerWidth*.2));w=innerWidth-2*side-56;maxH=innerHeight-16}
   const s=Math.min(w/W,maxH/H),dpr=Math.min(2,devicePixelRatio||1);
   cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.width=Math.round(W*s*dpr);cv.height=Math.round(H*s*dpr);
   ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);

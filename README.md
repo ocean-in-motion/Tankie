@@ -6,6 +6,7 @@ A top-down toy tank battle game for phones, built as a single `index.html` file.
 - 100 missions with 9 enemy tank types, an extra life every 5 missions, and missions 21–100 unlocked after clearing mission 20.
 - Skippable tutorial on mission 1.
 - Online co-op on two phones: one player hosts, the other joins with a 4-digit code (uses Supabase Realtime; works from the GitHub Pages link).
+- Secret skins unlocked with one-use codes (Pause > Skins). The owner makes codes on a private code maker page.
 - Power-ups unlock after clearing every 10th mission: Armor plate, Shield, Triple shot, Missile, Smoke screen, Radar, Freeze blast, Decoy and Rapid fire.
 
 Open `index.html` in a browser, or turn on GitHub Pages for this repo to play it from a link.

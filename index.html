@@ -206,9 +206,9 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 0 2px #23414a,0 10px 40px
 /* Landscape: stick on the left, arena in the middle, Power and Bomb on the right */
 @media (orientation:landscape){
   /* All controls on the left, battlefield on the right */
-  .app{max-width:none;display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:16px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  .app{max-width:none;display:grid;grid-template-columns:minmax(min-content,1fr) minmax(min-content,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:16px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
   header{display:contents}
-  header>div:first-child{grid-column:1;grid-row:1;align-self:start}
+  header>div:first-child{grid-column:1;grid-row:1;align-self:start;justify-self:start;max-width:230px}
   header>.icons{grid-column:2;grid-row:1;justify-self:end;align-self:start}
   h1{font-size:20px}
   .icon{width:40px;height:40px}
@@ -971,7 +971,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&p
 
 function fit(){
   const app=document.querySelector('.app'),land=innerWidth>innerHeight;let w=app.clientWidth-24||300,maxH=innerHeight*.56;
-  if(land){const ctl=(document.querySelector('.stick').offsetWidth||140)+(document.querySelector('.right').offsetWidth||150)+60;w=innerWidth-ctl-30;maxH=innerHeight-20}
+  if(land){const q=x=>document.querySelector(x),cs=getComputedStyle(app),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),gap=parseFloat(cs.columnGap)||16;
+    const c1=Math.max(q('.stick').offsetWidth||140,Math.min(230,q('header>div').offsetWidth||0)),c2=Math.max(q('.right').offsetWidth||150,q('header>.icons').offsetWidth||0);
+    w=app.clientWidth-pad-c1-c2-2*gap-4;maxH=app.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-4}
   const s=Math.min(w/W,maxH/H),dpr=Math.min(2,devicePixelRatio||1);
   cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.width=Math.round(W*s*dpr);cv.height=Math.round(H*s*dpr);
   ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
